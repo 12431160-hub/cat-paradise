@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>線を描く</title>
+    <style>
+        /* 基本のスタイル */
+        body, html {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f0f0f0;
+            position: relative;
+        }
+
+        #drawing-area {
+            position: relative;
+            width: 100vw;   /* 画面幅に合わせて */
+            height: 100vh;  /* 画面高さに合わせて */
+        }
+
+        #drawCanvas {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* 全リセットボタンのスタイル */
+        #resetButton {
+            position: absolute;
+            right: 20px;
+            bottom: 20px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #ff6347;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #resetButton:hover {
+            background-color: #ff4500;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="drawing-area">
+        <canvas id="drawCanvas"></canvas>
+        <button id="resetButton">全リセット</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('drawCanvas');
+        const ctx = canvas.getContext('2d');
+        const resetButton = document.getElementById('resetButton');
+
+        // ウィンドウのリサイズに合わせてCanvasのサイズを更新
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        // 初期サイズ設定
+        resizeCanvas();
+
+        // 画面サイズが変わった時に再設定
+        window.addEventListener('resize', resizeCanvas);
+
+        let drawing = false;
+        let x = 0;
+        let y = 0;
+
+        // canvas内のマウスの正しい位置を取得する補正関数
+        function getCanvasRelativePosition(e) {
+            const rect = canvas.getBoundingClientRect();  // canvasの位置を取得
+            return {
+                x: e.clientX - rect.left,  // マウス位置をcanvasに合わせて補正
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseleave', stopDrawing);
+
+        function startDrawing(e) {
+            drawing = true;
+            const pos = getCanvasRelativePosition(e);
+            x = pos.x;
+            y = pos.y;
+        }
+
+        function stopDrawing() {
+            drawing = false;
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+
+            const pos = getCanvasRelativePosition(e);
+            const newX = pos.x;
+            const newY = pos.y;
+
+            // 線を透明に設定
+            ctx.strokeStyle = "rgba(0, 0, 0, 0)";  // 完全に透明な黒
+            ctx.lineWidth = 5; // 線の太さを指定
+
+            // 線を描く
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(newX, newY);
+            ctx.stroke();
+
+            // ランダム確率で画像を配置
+            if (Math.random() < 0.3) { // 30%の確率で画像を配置
+                placeRandomImage(newX, newY);
+            }
+
+            // 次の座標を現在の座標として更新
+            x = newX;
+            y = newY;
+        }
+
+        // 画像をランダムな位置に配置
+        function placeRandomImage(x, y) {
+            // 3種類の画像のファイル名を配列に格納
+            const images = ['kitten.png', 'kitten2.png', 'kitten3.png'];
+
+            // ランダムに画像を選択
+            const randomImage = images[Math.floor(Math.random() * images.length)];
+
+            const img = new Image();
+            img.src = randomImage;  // ランダムで選んだ画像を読み込む
+
+            img.onload = function() {
+                // 画像のサイズを確認
+                const imgWidth = 100; // 固定サイズに設定
+                const imgHeight = 100; // 固定サイズに設定
+
+                // 画像の配置位置を少しランダムにブレさせる
+                const randomOffsetX = (Math.random() - 0.5) * 50; // -25px から 25px の間でランダム
+                const randomOffsetY = (Math.random() - 0.5) * 50; // -25px から 25px の間でランダム
+
+                // 画像を描画
+                ctx.drawImage(img, x + randomOffsetX - imgWidth / 2, y + randomOffsetY - imgHeight / 2, imgWidth, imgHeight); // 50x50px の画像
+            };
+        }
+
+        // 全リセットボタンがクリックされたときにcanvasをクリア
+        resetButton.addEventListener('click', function() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Canvasをクリア
+        });
+
+    </script>
+
+</body>
+</html>
